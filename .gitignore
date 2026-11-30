@@ -32,6 +32,7 @@ build/
 .dart_tool/
 .packages
 bookshelf/android/AndroidSDK/
+<<<<<<< HEAD
 
 # Локальные файлы Android SDK
 bookshelf/android/.knownPackages
@@ -40,3 +41,5 @@ bookshelf/android/emulator/
 bookshelf/android/licenses/
 bookshelf/android/platform-tools/
 bookshelf/android/platforms/
+=======
+>>>>>>> origin/main
