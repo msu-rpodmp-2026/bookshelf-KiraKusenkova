@@ -49,3 +49,9 @@ app.*.map.json
 bookshelf/android/build-tools/
 bookshelf/android/platforms/
 bookshelf/android/platform-tools/
+
+# Flutter/iOS build files
+bookshelf/flutter_01.log
+bookshelf/ios/Flutter/Generated.xcconfig
+bookshelf/ios/Flutter/flutter_export_environment.sh
+bookshelf/ios/Flutter/ephemeral/

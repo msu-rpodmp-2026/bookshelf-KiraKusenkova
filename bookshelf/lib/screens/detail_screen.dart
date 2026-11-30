@@ -85,26 +85,34 @@ class DetailScreen extends StatelessWidget {
                   ],
                   const Divider(height: 32),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _StatItem(
-                        label: 'Объём',
-                        value: '${book.pages} стр.',
-                      ),
-                      _StatItem(
-                        label: 'Время чтения',
-                        value: '~${book.readingHours.toStringAsFixed(1)} ч',
-                      ),
-                      _StatItem(
-                        label: 'Состояние',
-                        value: book.status.label,
-                      ),
-                      _StatItem(
-                        label: 'Оценка',
-                        value: book.rating != null ? '${book.rating} ★' : 'Нет',
-                      ),
-                    ],
-                  ),
+  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+  children: [
+    Expanded(
+      child: _StatItem(
+        label: 'Объём',
+        value: '${book.pages} стр.',
+      ),
+    ),
+    Expanded(
+      child: _StatItem(
+        label: 'Время чтения',
+        value: '~${book.readingHours.toStringAsFixed(1)} ч',
+      ),
+    ),
+    Expanded(
+      child: _StatItem(
+        label: 'Состояние',
+        value: book.status.label,
+      ),
+    ),
+    Expanded(
+      child: _StatItem(
+        label: 'Оценка',
+        value: book.rating != null ? '${book.rating} ★' : 'Нет',
+      ),
+    ),
+  ],
+),
                   const Divider(height: 32),
                   Text('Описание', style: textTheme.titleMedium),
                   const SizedBox(height: 8),
