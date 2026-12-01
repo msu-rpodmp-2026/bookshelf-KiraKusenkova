@@ -1,12 +1,17 @@
 import 'package:bookshelf/services/open_library_service.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../models/book.dart';
 import '../models/paper_book.dart';
 import '../models/reading_status.dart';
 import '../models/library.dart';
+import '../widgets/book_card.dart';
+import 'detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onToggleTheme;
+
+  const HomeScreen({super.key, this.onToggleTheme});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -18,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   bool _isSearching = false;
+  Book? _selectedBook;
 
   @override
   void initState() {
@@ -40,6 +46,10 @@ class _HomeScreenState extends State<HomeScreen> {
       genres: {'Нон-фикшен'},
       status: ReadingStatus.finished,
     ));
+
+    if (myLibrary.count > 0) {
+      _selectedBook = myLibrary.items.first;
+    }
   }
 
   Future<void> _searchInLibrary() async {
@@ -78,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     subtitle: Text(b.author),
                     onTap: () {
                       myLibrary.add(b);
+                      _selectedBook ??= b;
                       Navigator.pop(context);
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -106,14 +117,58 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Widget _buildBookList({required bool isWide}) {
+    if (_isSearching) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (myLibrary.count == 0) {
+      return const Center(child: Text('Каталог пуст'));
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      itemCount: myLibrary.count,
+      itemBuilder: (context, index) {
+        final book = myLibrary.items[index];
+        return BookCard(
+          book: book,
+          onTap: () {
+            if (isWide) {
+              setState(() => _selectedBook = book);
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DetailScreen(book: book),
+                ),
+              );
+            }
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final size = MediaQuery.sizeOf(context);
+    final orientation = size.width >= size.height ? 'альбомная' : 'портретная';
+    debugPrint(
+      'Размер экрана: ${size.width.toStringAsFixed(0)}x${size.height.toStringAsFixed(0)}, ориентация: $orientation',
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Моя библиотека (${myLibrary.count})'),
-        backgroundColor: const Color(0xFF932121),
-        foregroundColor: const Color(0xFFFFFBDE),
         actions: [
+          if (widget.onToggleTheme != null)
+            IconButton(
+              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+              tooltip: isDark ? 'Светлая тема' : 'Тёмная тема',
+              onPressed: widget.onToggleTheme,
+            ),
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () {
@@ -147,37 +202,35 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: _isSearching
-          ? const Center(child: CircularProgressIndicator())
-          : myLibrary.count == 0
-              ? const Center(child: Text('Каталог пуст'))
-              : ListView.builder(
-                  itemCount: myLibrary.count,
-                  itemBuilder: (context, index) {
-                    final book = myLibrary.items[index];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      child: ListTile(
-                        leading: Icon(
-                          book.status.isDone ? Icons.check_circle : Icons.book,
-                          color:
-                              book.status.isDone ? Colors.green : Colors.grey,
-                        ),
-                        title: Text(book.title),
-                        subtitle: Text('${book.author} (${book.year} г.)'),
-                        trailing: Text(
-                          book.status.label,
-                          style: TextStyle(
-                            color:
-                                book.status.isDone ? Colors.green : Colors.grey,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 700;
+
+            if (!isWide) {
+              return _buildBookList(isWide: false);
+            }
+
+            final selected = _selectedBook ??
+                (myLibrary.count > 0 ? myLibrary.items.first : null);
+
+            return Row(
+              children: [
+                SizedBox(
+                  width: 320,
+                  child: _buildBookList(isWide: true),
                 ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: selected != null
+                      ? DetailScreen(book: selected, showAppBar: false)
+                      : const Center(child: Text('Выберите книгу из списка')),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -191,6 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _service.dispose();
     super.dispose();
   }
