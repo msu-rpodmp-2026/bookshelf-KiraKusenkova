@@ -1,6 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'screens/home_screen.dart';
+import 'app_routes.dart';
 import 'theme/app_theme.dart';
 
 void main() => runApp(const BookShelfApp());
@@ -25,6 +25,7 @@ class _BookShelfAppState extends State<BookShelfApp> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Bookshelf',
@@ -32,7 +33,15 @@ class _BookShelfAppState extends State<BookShelfApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,
-      home: HomeScreen(onToggleTheme: _toggleTheme),
+      initialRoute: AppRoutes.main,
+      onGenerateRoute: (settings) =>
+          AppRoutes.generate(settings, onToggleTheme: _toggleTheme),
+      onUnknownRoute: (settings) => MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Ошибка')),
+          body: Center(child: Text('Маршрут не найден: ${settings.name}')),
+        ),
+      ),
     );
   }
 }
