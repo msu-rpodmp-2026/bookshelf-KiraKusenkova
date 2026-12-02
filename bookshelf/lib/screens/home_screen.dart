@@ -1,230 +1,101 @@
-import 'package:bookshelf/services/open_library_service.dart';
-// ignore: deprecated_member_use
+//ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../app_routes.dart';
 import '../models/book.dart';
-import '../models/paper_book.dart';
-import '../models/reading_status.dart';
 import '../models/library.dart';
 import '../widgets/book_card.dart';
 import 'detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  final VoidCallback? onToggleTheme;
+  final Library<Book> library;
+  final VoidCallback onChanged;
 
-  const HomeScreen({super.key, this.onToggleTheme});
+  const HomeScreen({
+    super.key,
+    required this.library,
+    required this.onChanged,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final Library<Book> myLibrary = Library<Book>();
-  final OpenLibraryService _service = OpenLibraryService();
-  final TextEditingController _searchController = TextEditingController();
-
-  bool _isSearching = false;
   Book? _selectedBook;
 
-  @override
-  void initState() {
-    super.initState();
-    myLibrary.add(PaperBook(
-      title: 'Война и мир',
-      author: 'Л. Толстой',
-      shelf: 'A-1',
-      year: 1869,
-      pages: 1274,
-      genres: {'Классика'},
-      status: ReadingStatus.planned,
-    ));
-    myLibrary.add(PaperBook(
-      title: 'Книга, которой нет',
-      author: 'Алекс Новак',
-      shelf: 'B-2',
-      year: 2015,
-      pages: 178,
-      genres: {'Нон-фикшен'},
-      status: ReadingStatus.finished,
-    ));
+  void _showMessage(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
 
-    if (myLibrary.count > 0) {
-      _selectedBook = myLibrary.items.first;
+  Future<void> _openDetail(Book book) async {
+    final result = await Navigator.of(context)
+        .pushNamed<Object?>(AppRoutes.detail, arguments: book);
+
+    if (!mounted) return;
+
+    switch (result) {
+      case Book updated:
+        final index = widget.library.items.indexOf(book);
+        if (index != -1) {
+          widget.library.items[index] = updated;
+        }
+        widget.onChanged();
+        _showMessage('Изменения сохранены');
+      case 'deleted':
+        widget.library.items.remove(book);
+        if (_selectedBook == book) _selectedBook = null;
+        widget.onChanged();
+        _showMessage('«${book.title}» удалена');
+      default:
+        break;
     }
   }
 
-  Future<void> _searchInLibrary() async {
-    final query = _searchController.text.trim();
-    if (query.isEmpty) return;
-
-    setState(() => _isSearching = true);
-
-    try {
-      final foundBooks = await _service.search(query, limit: 5);
-
-      if (!mounted) return;
-      setState(() => _isSearching = false);
-
-      if (foundBooks.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ничего не найдено')),
-        );
-        return;
-      }
-
-      showDialog(
-        context: context,
-        builder: (context) {
-          return AlertDialog(
-            title: const Text('Результаты поиска'),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: foundBooks.length,
-                itemBuilder: (context, index) {
-                  final b = foundBooks[index];
-                  return ListTile(
-                    title: Text(b.title),
-                    subtitle: Text(b.author),
-                    onTap: () {
-                      myLibrary.add(b);
-                      _selectedBook ??= b;
-                      Navigator.pop(context);
-                      setState(() {});
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Добавление: ${b.title}')),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Закрыть'),
-              ),
-            ],
-          );
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSearching = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ошибка поиска: $e')),
-      );
-    }
-  }
-
-  Widget _buildBookList({required bool isWide}) {
-    if (_isSearching) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (myLibrary.count == 0) {
-      return const Center(child: Text('Каталог пуст'));
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      itemCount: myLibrary.count,
-      itemBuilder: (context, index) {
-        final book = myLibrary.items[index];
-        return BookCard(
-          book: book,
-          onTap: () {
-            if (isWide) {
-              setState(() => _selectedBook = book);
-            } else {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DetailScreen(book: book),
-                ),
-              );
-            }
-          },
-        );
-      },
-    );
+  Future<void> _addBook() async {
+    final created = await Navigator.of(context).pushNamed<Book>(AppRoutes.edit);
+    if (!mounted || created == null) return;
+    widget.library.add(created);
+    widget.onChanged();
+    _showMessage('Книга «${created.title}» добавлена');
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final size = MediaQuery.sizeOf(context);
-    final orientation = size.width >= size.height ? 'альбомная' : 'портретная';
-    debugPrint(
-      'Размер экрана: ${size.width.toStringAsFixed(0)}x${size.height.toStringAsFixed(0)}, ориентация: $orientation',
-    );
+    final books = widget.library.items;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Моя библиотека (${myLibrary.count})'),
-        actions: [
-          if (widget.onToggleTheme != null)
-            IconButton(
-              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-              tooltip: isDark ? 'Светлая тема' : 'Тёмная тема',
-              onPressed: widget.onToggleTheme,
-            ),
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) {
-                  return AlertDialog(
-                    title: const Text('Поиск в Open Library'),
-                    content: TextField(
-                      controller: _searchController,
-                      decoration:
-                          const InputDecoration(hintText: 'Например, Dune'),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Отмена'),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _searchInLibrary();
-                        },
-                        child: const Text('Искать'),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-        ],
-      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 700;
 
-            if (!isWide) {
-              return _buildBookList(isWide: false);
+            if (books.isEmpty) {
+              return const Center(child: Text('Каталог пуст'));
             }
 
-            final selected = _selectedBook ??
-                (myLibrary.count > 0 ? myLibrary.items.first : null);
+            final list = ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              itemCount: books.length,
+              itemBuilder: (context, index) {
+                final book = books[index];
+                return BookCard(
+                  book: book,
+                  onTap: () => isWide
+                      ? setState(() => _selectedBook = book)
+                      : _openDetail(book),
+                );
+              },
+            );
 
+            if (!isWide) return list;
+
+            final selected = _selectedBook ?? books.first;
             return Row(
               children: [
-                SizedBox(
-                  width: 320,
-                  child: _buildBookList(isWide: true),
-                ),
+                SizedBox(width: 320, child: list),
                 const VerticalDivider(width: 1),
                 Expanded(
-                  child: selected != null
-                      ? DetailScreen(book: selected, showAppBar: false)
-                      : const Center(child: Text('Выберите книгу из списка')),
+                  child: DetailScreen(book: selected, showAppBar: false),
                 ),
               ],
             );
@@ -232,20 +103,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Скоро будет')),
-          );
-        },
+        onPressed: _addBook,
         child: const Icon(Icons.add),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _service.dispose();
-    super.dispose();
   }
 }

@@ -55,3 +55,15 @@ bookshelf/flutter_01.log
 bookshelf/ios/Flutter/Generated.xcconfig
 bookshelf/ios/Flutter/flutter_export_environment.sh
 bookshelf/ios/Flutter/ephemeral/
+
+# Исключение случайно скачанного Android SDK
+android/emulator/
+android/platform-tools/
+android/platforms/
+android/sources/
+android/build-tools/
+android/cmdline-tools/
+android/licenses/
+android/AndroidSDK/
+android/.knownPackages
+**/.installData

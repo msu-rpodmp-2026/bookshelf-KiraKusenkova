@@ -12,3 +12,15 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Исключение случайно скачанного Android SDK
+android/emulator/
+android/platform-tools/
+android/platforms/
+android/sources/
+android/build-tools/
+android/cmdline-tools/
+android/licenses/
+android/AndroidSDK/
+android/.knownPackages
+**/.installData
