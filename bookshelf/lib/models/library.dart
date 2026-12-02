@@ -20,6 +20,12 @@ class Library<T extends LibraryItem> {
     return _items.remove(item);
   }
 
+  void updateAt(int index, T item) {
+    if (index >= 0 && index < _items.length) {
+      _items[index] = item;
+    }
+  }
+
   T? findByTitle(String title) {
     for (final item in _items) {
       if (item.title.toLowerCase() == title.toLowerCase()) {

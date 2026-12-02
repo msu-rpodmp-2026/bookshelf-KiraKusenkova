@@ -27,6 +27,20 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  void _updateBook(Book oldBook, Book updated) {
+    final index = widget.library.items.indexWhere((b) => identical(b, oldBook));
+    final targetIndex =
+        index != -1 ? index : widget.library.items.indexOf(oldBook);
+    if (targetIndex != -1) {
+      setState(() {
+        widget.library.updateAt(targetIndex, updated);
+        _selectedBook = updated;
+      });
+      widget.onChanged();
+      _showMessage('Изменения сохранены');
+    }
+  }
+
   Future<void> _openDetail(Book book) async {
     final result = await Navigator.of(context)
         .pushNamed<Object?>(AppRoutes.detail, arguments: book);
@@ -35,12 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     switch (result) {
       case Book updated:
-        final index = widget.library.items.indexOf(book);
-        if (index != -1) {
-          widget.library.items[index] = updated;
-        }
-        widget.onChanged();
-        _showMessage('Изменения сохранены');
+        _updateBook(book, updated);
       case 'deleted':
         widget.library.items.remove(book);
         if (_selectedBook == book) _selectedBook = null;
@@ -89,13 +98,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
             if (!isWide) return list;
 
-            final selected = _selectedBook ?? books.first;
+            final selected =
+                _selectedBook != null && books.contains(_selectedBook)
+                    ? books.firstWhere((b) => identical(b, _selectedBook),
+                        orElse: () => _selectedBook!)
+                    : books.first;
             return Row(
               children: [
                 SizedBox(width: 320, child: list),
                 const VerticalDivider(width: 1),
                 Expanded(
-                  child: DetailScreen(book: selected, showAppBar: false),
+                  child: DetailScreen(
+                    book: selected,
+                    showAppBar: false,
+                    onBookUpdated: (updated) => _updateBook(selected, updated),
+                  ),
                 ),
               ],
             );

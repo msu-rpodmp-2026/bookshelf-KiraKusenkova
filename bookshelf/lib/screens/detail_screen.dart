@@ -7,11 +7,13 @@ import '../models/reading_status.dart';
 class DetailScreen extends StatefulWidget {
   final Book book;
   final bool showAppBar;
+  final ValueChanged<Book>? onBookUpdated;
 
   const DetailScreen({
     super.key,
     required this.book,
     this.showAppBar = true,
+    this.onBookUpdated,
   });
 
   @override
@@ -30,9 +32,7 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   void didUpdateWidget(covariant DetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.book != widget.book) {
-      _book = widget.book;
-    }
+    _book = widget.book;
   }
 
   Future<void> _editBook() async {
@@ -42,6 +42,8 @@ class _DetailScreenState extends State<DetailScreen> {
     setState(() => _book = updated);
     if (widget.showAppBar) {
       Navigator.of(context).pop(updated);
+    } else {
+      widget.onBookUpdated?.call(updated);
     }
   }
 
@@ -204,6 +206,8 @@ class _DetailScreenState extends State<DetailScreen> {
                               Navigator.of(context).pop(finished);
                             } else {
                               setState(() => _book = finished);
+                              widget.onBookUpdated?.call(finished);
+                              widget.onBookUpdated?.call(finished);
                             }
                           },
                           child: const Text('Отметить прочитанной'),
