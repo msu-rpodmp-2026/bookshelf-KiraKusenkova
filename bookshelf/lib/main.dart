@@ -1,4 +1,5 @@
-// ignore: deprecated_member_use
+// ignore_for_file: deprecated_member_use
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'app_routes.dart';
 import 'theme/app_theme.dart';
@@ -25,11 +26,12 @@ class _BookShelfAppState extends State<BookShelfApp> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Bookshelf',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+          dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch}),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,

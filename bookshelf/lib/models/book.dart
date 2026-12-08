@@ -4,6 +4,7 @@ import 'interfaces.dart';
 
 class Book extends LibraryItem
     implements Searchable, Exportable, Comparable<Book> {
+  final String id;
   @override
   final String title;
   final String author;
@@ -15,6 +16,7 @@ class Book extends LibraryItem
 
   double? _rating;
   Book({
+    String? id,
     required this.title,
     required this.author,
     this.year = 2024,
@@ -23,7 +25,9 @@ class Book extends LibraryItem
     this.status = ReadingStatus.planned,
     this.coverUrl,
     double? rating,
-  })  : genres = genres ?? <String>{},
+  })  : id = id ??
+            '${title}_${author}_${year}_${DateTime.now().microsecondsSinceEpoch}',
+        genres = genres ?? <String>{},
         _rating = rating {
     if (rating != null && (rating < 0 || rating > 5)) {
       throw ArgumentError('Оценка должна быть от 0 до 5');
@@ -112,6 +116,7 @@ class Book extends LibraryItem
       pages: pages ?? this.pages,
       genres: genres ?? this.genres,
       status: status ?? this.status,
+      coverUrl: coverUrl,
       rating: rating ?? _rating,
     );
   }

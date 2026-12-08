@@ -4,6 +4,7 @@ import 'mixins.dart';
 class PaperBook extends Book with Ratable, Loggable, Borrowable {
   final String shelf;
   PaperBook({
+    super.id,
     required super.title,
     required super.author,
     required this.shelf,
@@ -11,6 +12,7 @@ class PaperBook extends Book with Ratable, Loggable, Borrowable {
     super.pages,
     super.genres,
     super.status,
+    super.coverUrl,
     super.rating,
   });
 

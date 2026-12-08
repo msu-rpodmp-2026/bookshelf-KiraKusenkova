@@ -43,6 +43,20 @@ class _MainScreenState extends State<MainScreen> {
       genres: {'Нон-фикшен'},
       status: ReadingStatus.finished,
     ));
+
+    _library.addAll(
+      List.generate(
+        5000,
+        (i) => Book(
+          id: 'gen_$i',
+          title: 'Книга №${i + 1}',
+          author: 'Автор ${(i % 50) + 1}',
+          year: 1970 + (i % 55),
+          pages: 150 + (i % 400),
+          status: ReadingStatus.values[i % ReadingStatus.values.length],
+        ),
+      ),
+    );
   }
 
   void _refresh() => setState(() => {});
