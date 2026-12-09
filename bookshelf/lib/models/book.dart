@@ -110,6 +110,7 @@ class Book extends LibraryItem
     double? rating,
   }) {
     return Book(
+      id: id,
       title: title ?? this.title,
       author: author ?? this.author,
       year: year ?? this.year,
