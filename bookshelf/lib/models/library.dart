@@ -16,6 +16,8 @@ class Library<T extends LibraryItem> {
     }
   }
 
+  void addAll(Iterable<T> items) => _items.addAll(items);
+
   bool remove(T item) {
     return _items.remove(item);
   }
@@ -24,6 +26,17 @@ class Library<T extends LibraryItem> {
     if (index >= 0 && index < _items.length) {
       _items[index] = item;
     }
+  }
+
+  void insert(int index, T item) {
+    final safeIndex = index.clamp(0, _items.length);
+    _items.insert(safeIndex, item);
+  }
+
+  void reorder(int oldIndex, int newIndex) {
+    if (oldIndex < newIndex) newIndex -= 1;
+    final item = _items.removeAt(oldIndex);
+    _items.insert(newIndex, item);
   }
 
   T? findByTitle(String title) {

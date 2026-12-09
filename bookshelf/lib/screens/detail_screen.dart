@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_routes.dart';
 import '../models/book.dart';
 import '../models/reading_status.dart';
+import '../widgets/rating_stars.dart';
 
 class DetailScreen extends StatefulWidget {
   final Book book;
@@ -101,16 +102,20 @@ class _DetailScreenState extends State<DetailScreen> {
           children: [
             Stack(
               children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 240,
-                  child: (_book.coverUrl != null && _book.coverUrl!.isNotEmpty)
-                      ? Image.network(
-                          _book.coverUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _placeholder(colors),
-                        )
-                      : _placeholder(colors),
+                Hero(
+                  tag: 'cover_${_book.id}',
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 240,
+                    child: (_book.coverUrl != null &&
+                            _book.coverUrl!.isNotEmpty)
+                        ? Image.network(
+                            _book.coverUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _placeholder(colors),
+                          )
+                        : _placeholder(colors),
+                  ),
                 ),
                 Positioned(
                   top: 12,
@@ -141,6 +146,17 @@ class _DetailScreenState extends State<DetailScreen> {
                     style: textTheme.titleMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  RatingStars(
+                    rating: _book.rating,
+                    onChanged: (newRating) {
+                      final rated = _book.copyWith(rating: newRating);
+                      setState(() => _book = rated);
+                      if (!widget.showAppBar) {
+                        widget.onBookUpdated?.call(rated);
+                      }
+                    },
                   ),
                   if (_book.genres.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -251,7 +267,14 @@ class _StatItem extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Text(value, style: textTheme.titleSmall),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: Text(
+            value,
+            key: ValueKey(value),
+            style: textTheme.titleSmall,
+          ),
+        ),
         const SizedBox(height: 2),
         Text(
           label,

@@ -21,10 +21,15 @@ abstract final class AppRoutes {
       main => MaterialPageRoute(
           builder: (_) => MainScreen(onToggleTheme: onToggleTheme),
         ),
-      detail => MaterialPageRoute<Object?>(
-          builder: (_) => DetailScreen(book: settings.arguments as Book),
-          settings: settings,
-        ),
+      detail => settings.arguments is Book
+          ? MaterialPageRoute<Object?>(
+              builder: (_) => DetailScreen(book: settings.arguments as Book),
+              settings: settings,
+            )
+          : MaterialPageRoute(
+              builder: (_) => MainScreen(
+                    onToggleTheme: onToggleTheme,
+                  )),
       edit => MaterialPageRoute<Book>(
           builder: (_) => EditScreen(book: settings.arguments as Book?),
           fullscreenDialog: true),

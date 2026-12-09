@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
 import '../models/reading_status.dart';
+import '../widgets/reading_donut.dart';
 
 class StatsScreen extends StatelessWidget {
   final List<Book> books;
@@ -12,13 +13,14 @@ class StatsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    final total = books.length;
-    final finished =
-        books.where((b) => b.status == ReadingStatus.finished).length;
-    final reading =
-        books.where((b) => b.status == ReadingStatus.reading).length;
-    final planned =
-        books.where((b) => b.status == ReadingStatus.planned).length;
+    final counts = {
+      for (final status in ReadingStatus.values)
+        status: books.where((b) => b.status == status).length,
+    };
+
+    final finished = counts[ReadingStatus.finished] ?? 0;
+    final reading = counts[ReadingStatus.reading] ?? 0;
+    final planned = counts[ReadingStatus.planned] ?? 0;
     final totalPages = books.fold<int>(0, (sum, b) => sum + b.pages);
     final totalHours = books.fold<double>(0, (sum, b) => sum + b.readingHours);
 
@@ -26,12 +28,12 @@ class StatsScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.menu_book),
-            title: const Text('Всего книг в каталоге'),
-            trailing: Text('$total', style: textTheme.titleMedium),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            child: ReadingDonut(counts: counts),
           ),
         ),
+        const SizedBox(height: 12),
         Card(
           child: ListTile(
             leading: const Icon(Icons.check_circle_outline),
