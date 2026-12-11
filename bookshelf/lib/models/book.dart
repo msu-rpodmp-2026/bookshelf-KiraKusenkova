@@ -13,6 +13,7 @@ class Book extends LibraryItem
   final Set<String> genres;
   final ReadingStatus status;
   final String? coverUrl;
+  final String? notes;
 
   double? _rating;
   Book({
@@ -25,6 +26,7 @@ class Book extends LibraryItem
     this.status = ReadingStatus.planned,
     this.coverUrl,
     double? rating,
+    this.notes,
   })  : id = id ??
             '${title}_${author}_${year}_${DateTime.now().microsecondsSinceEpoch}',
         genres = genres ?? <String>{},
@@ -65,6 +67,9 @@ class Book extends LibraryItem
       'pages': pages,
       'genres': genres.toList(),
       'status': status.name,
+      'coverUrl': coverUrl,
+      'rating': _rating,
+      'notes': notes,
       if (rating != null) 'rating': _rating,
       if (coverUrl != null) 'coverUrl': coverUrl,
     };
@@ -80,6 +85,7 @@ class Book extends LibraryItem
       status: ReadingStatus.fromName(j['status'] as String? ?? ''),
       coverUrl: j['coverUrl'] as String?,
       rating: (j['rating'] as num?)?.toDouble(),
+      notes: j['notes'] as String?,
     );
   }
   @override
@@ -108,6 +114,7 @@ class Book extends LibraryItem
     Set<String>? genres,
     ReadingStatus? status,
     double? rating,
+    String? notes,
   }) {
     return Book(
       id: id,
@@ -119,6 +126,7 @@ class Book extends LibraryItem
       status: status ?? this.status,
       coverUrl: coverUrl,
       rating: rating ?? _rating,
+      notes: notes ?? this.notes,
     );
   }
 
