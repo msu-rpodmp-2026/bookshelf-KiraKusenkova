@@ -25,4 +25,10 @@ void main() {
     final updated = book.copyWith(title: 'Новое название');
     expect(updated.id, 'test_id');
   });
+  test('Book.copyWith очищает заметку при clearNotes: true и сохраняет иначе',
+      () {
+    final book = Book(title: 'Тест', author: 'Автор', notes: 'Заметка');
+    expect(book.copyWith(title: 'Новое').notes, 'Заметка');
+    expect(book.copyWith(clearNotes: true).notes, isNull);
+  });
 }

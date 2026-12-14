@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../app_routes.dart';
 import '../models/book.dart';
 import '../models/reading_status.dart';
-import '../widgets/rating_stars.dart';
 
 class DetailScreen extends StatefulWidget {
   final Book book;
@@ -67,7 +66,7 @@ class _DetailScreenState extends State<DetailScreen> {
       ),
     );
 
-    if (confirm == true && mounted) {
+    if ((confirm ?? false) && mounted) {
       Navigator.of(context).pop('deleted');
     }
   }
@@ -102,20 +101,16 @@ class _DetailScreenState extends State<DetailScreen> {
           children: [
             Stack(
               children: [
-                Hero(
-                  tag: 'cover_${_book.id}',
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 240,
-                    child: (_book.coverUrl != null &&
-                            _book.coverUrl!.isNotEmpty)
-                        ? Image.network(
-                            _book.coverUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _placeholder(colors),
-                          )
-                        : _placeholder(colors),
-                  ),
+                SizedBox(
+                  width: double.infinity,
+                  height: 240,
+                  child: (_book.coverUrl != null && _book.coverUrl!.isNotEmpty)
+                      ? Image.network(
+                          _book.coverUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _placeholder(colors),
+                        )
+                      : _placeholder(colors),
                 ),
                 Positioned(
                   top: 12,
@@ -146,17 +141,6 @@ class _DetailScreenState extends State<DetailScreen> {
                     style: textTheme.titleMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  RatingStars(
-                    rating: _book.rating,
-                    onChanged: (newRating) {
-                      final rated = _book.copyWith(rating: newRating);
-                      setState(() => _book = rated);
-                      if (!widget.showAppBar) {
-                        widget.onBookUpdated?.call(rated);
-                      }
-                    },
                   ),
                   if (_book.genres.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -194,7 +178,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         child: _StatItem(
                           label: 'Оценка',
                           value: _book.rating != null
-                              ? '${_book.rating} ★'
+                              ? '${_book.rating!.toStringAsFixed(0)} ★'
                               : 'Нет',
                         ),
                       ),
@@ -204,9 +188,9 @@ class _DetailScreenState extends State<DetailScreen> {
                   Text('Описание', style: textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(
-                    'Здесь размещается аннотация к произведению "${_book.title}". '
-                    'Книга написана автором ${_book.author} в ${_book.year} году и '
-                    'насчитывает ${_book.pages} страниц.',
+                    (_book.notes != null && _book.notes!.isNotEmpty)
+                        ? _book.notes!
+                        : 'Произведение «${_book.title}» (автор: ${_book.author}, ${_book.year} г.), объём — ${_book.pages} стр.',
                     style: textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 24),
@@ -222,7 +206,6 @@ class _DetailScreenState extends State<DetailScreen> {
                               Navigator.of(context).pop(finished);
                             } else {
                               setState(() => _book = finished);
-                              widget.onBookUpdated?.call(finished);
                               widget.onBookUpdated?.call(finished);
                             }
                           },
@@ -267,14 +250,7 @@ class _StatItem extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: Text(
-            value,
-            key: ValueKey(value),
-            style: textTheme.titleSmall,
-          ),
-        ),
+        Text(value, style: textTheme.titleSmall),
         const SizedBox(height: 2),
         Text(
           label,

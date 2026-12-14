@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
-
-import 'library_item.dart';
 import 'book.dart';
+import 'library_item.dart';
 
 class Library<T extends LibraryItem> {
   final List<T> _items = [];
 
   List<T> get items => List.unmodifiable(_items);
   int get count => _items.length;
+
   void add(T item) {
     if (!_items.contains(item)) {
       _items.add(item);
@@ -31,12 +31,6 @@ class Library<T extends LibraryItem> {
   void insert(int index, T item) {
     final safeIndex = index.clamp(0, _items.length);
     _items.insert(safeIndex, item);
-  }
-
-  void reorder(int oldIndex, int newIndex) {
-    if (oldIndex < newIndex) newIndex -= 1;
-    final item = _items.removeAt(oldIndex);
-    _items.insert(newIndex, item);
   }
 
   T? findByTitle(String title) {
