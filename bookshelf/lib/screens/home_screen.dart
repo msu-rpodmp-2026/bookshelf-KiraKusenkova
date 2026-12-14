@@ -2,19 +2,21 @@
 import 'package:flutter/material.dart';
 import '../app_routes.dart';
 import '../models/book.dart';
-import '../models/library.dart';
 import '../models/reading_status.dart';
+import '../repositories/book_repository.dart';
 import '../widgets/book_card.dart';
 import 'detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  final Library<Book> library;
-  final VoidCallback onChanged;
+  final BookRepository repository;
+  final Future<List<Book>> booksFuture;
+  final VoidCallback onReload;
 
   const HomeScreen({
     super.key,
-    required this.library,
-    required this.onChanged,
+    required this.repository,
+    required this.booksFuture,
+    required this.onReload,
   });
 
   @override
@@ -35,18 +37,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _updateBook(Book oldBook, Book updated) {
-    final index = widget.library.items.indexWhere((b) => identical(b, oldBook));
-    final targetIndex =
-        index != -1 ? index : widget.library.items.indexOf(oldBook);
-    if (targetIndex != -1) {
-      setState(() {
-        widget.library.updateAt(targetIndex, updated);
-        _selectedBook = updated;
-      });
-      widget.onChanged();
-      _showMessage('Изменения сохранены');
+  Future<void> _updateBook(Book updated) async {
+    await widget.repository.update(updated);
+    if (!mounted) return;
+    setState(() => _selectedBook = updated);
+    widget.onReload();
+    _showMessage('Изменения сохранены');
+  }
+
+  Future<void> _deleteBook(Book book) async {
+    if (book.dbId == null) return;
+    await widget.repository.delete(book.dbId!);
+    if (!mounted) return;
+    if (_selectedBook?.dbId == book.dbId) {
+      setState(() => _selectedBook = null);
     }
+    widget.onReload();
+    _showMessage(
+      '«${book.title}» удалена',
+      action: SnackBarAction(
+        label: 'Отменить',
+        onPressed: () async {
+          await widget.repository.insert(book.copyWith(dbId: null));
+          widget.onReload();
+        },
+      ),
+    );
   }
 
   Future<void> _openDetail(Book book) async {
@@ -57,27 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     switch (result) {
       case Book updated:
-        _updateBook(book, updated);
+        await _updateBook(updated);
       case 'deleted':
-        final index =
-            widget.library.items.indexWhere((b) => identical(b, book));
-        final oldIndex =
-            index != -1 ? index : widget.library.items.indexOf(book);
-        widget.library.remove(book);
-        if (_selectedBook == book) _selectedBook = null;
-        widget.onChanged();
-        _showMessage(
-          '«${book.title}» удалена',
-          action: SnackBarAction(
-            label: 'Отменить',
-            onPressed: () {
-              if (oldIndex != -1) {
-                widget.library.insert(oldIndex, book);
-                widget.onChanged();
-              }
-            },
-          ),
-        );
+        await _deleteBook(book);
       default:
         break;
     }
@@ -116,69 +114,103 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted || selectedStatus == null || selectedStatus == book.status) {
       return;
     }
-    _updateBook(book, book.copyWith(status: selectedStatus));
+    await _updateBook(book.copyWith(status: selectedStatus));
   }
 
   Future<void> _addBook() async {
     final created = await Navigator.of(context).pushNamed<Book>(AppRoutes.edit);
     if (!mounted || created == null) return;
-    widget.library.add(created);
-    widget.onChanged();
+    await widget.repository.insert(created);
+    if (!mounted) return;
+    widget.onReload();
     _showMessage('Книга «${created.title}» добавлена');
   }
 
   @override
   Widget build(BuildContext context) {
-    final books = widget.library.items;
-
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 700;
+        child: FutureBuilder<List<Book>>(
+          future: widget.booksFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ошибка загрузки каталога: ${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: widget.onReload,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Повторить'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            final books = snapshot.data ?? [];
             if (books.isEmpty) {
               return const Center(child: Text('Каталог пуст'));
             }
 
-            final list = ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              itemCount: books.length,
-              itemBuilder: (context, index) {
-                final book = books[index];
-                return BookCard(
-                  key: ValueKey(book.id),
-                  book: book,
-                  onTap: () => isWide
-                      ? setState(() => _selectedBook = book)
-                      : _openDetail(book),
-                  onLongPress: () => _showStatusSheet(book),
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 700;
+
+                final list = ListView.builder(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  itemCount: books.length,
+                  itemBuilder: (context, index) {
+                    final book = books[index];
+                    return BookCard(
+                      key: ValueKey(book.id),
+                      book: book,
+                      onTap: () => isWide
+                          ? setState(() => _selectedBook = book)
+                          : _openDetail(book),
+                      onLongPress: () => _showStatusSheet(book),
+                    );
+                  },
                 );
-              },
-            );
 
-            if (!isWide) return list;
+                if (!isWide) return list;
 
-            final selected =
-                _selectedBook != null && books.contains(_selectedBook)
+                final selected = _selectedBook != null
                     ? books.firstWhere(
-                        (b) => identical(b, _selectedBook),
-                        orElse: () => _selectedBook!,
+                        (b) => b.dbId == _selectedBook!.dbId,
+                        orElse: () => books.first,
                       )
                     : books.first;
 
-            return Row(
-              children: [
-                SizedBox(width: 320, child: list),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: DetailScreen(
-                    book: selected,
-                    showAppBar: false,
-                    onBookUpdated: (updated) => _updateBook(selected, updated),
-                  ),
-                ),
-              ],
+                return Row(
+                  children: [
+                    SizedBox(width: 320, child: list),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: DetailScreen(
+                        book: selected,
+                        showAppBar: false,
+                        onBookUpdated: (updated) => _updateBook(updated),
+                      ),
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),
