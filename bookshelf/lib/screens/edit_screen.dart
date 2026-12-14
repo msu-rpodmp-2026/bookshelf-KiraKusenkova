@@ -65,6 +65,7 @@ class _EditScreenState extends State<EditScreen> {
             status: _status,
             rating: ratingValue,
             notes: notes,
+            clearNotes: notes == null,
           )
         : Book(
             title: title,

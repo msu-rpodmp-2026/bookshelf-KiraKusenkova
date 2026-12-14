@@ -115,6 +115,7 @@ class Book extends LibraryItem
     ReadingStatus? status,
     double? rating,
     String? notes,
+    bool clearNotes = false,
   }) {
     return Book(
       id: id,
@@ -126,7 +127,7 @@ class Book extends LibraryItem
       status: status ?? this.status,
       coverUrl: coverUrl,
       rating: rating ?? _rating,
-      notes: notes ?? this.notes,
+      notes: clearNotes ? null : (notes ?? this.notes),
     );
   }
 
