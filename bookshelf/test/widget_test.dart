@@ -93,4 +93,19 @@ void main() {
     expect(updated.notes, 'Заметка');
     expect(updated.copyWith(clearNotes: true).notes, isNull);
   });
+  test('Демо-книги создаются только при первой инициализации базы', () async {
+    final repo = SqfliteBookRepository();
+    final initialBooks = await repo.findAll();
+    expect(initialBooks.length, 2);
+
+    for (final book in initialBooks) {
+      await repo.delete(book.dbId!);
+    }
+    expect(await repo.count(), 0);
+    await repo.close();
+
+    final reopenedRepo = SqfliteBookRepository();
+    expect(await reopenedRepo.findAll(), isEmpty);
+    await reopenedRepo.close();
+  });
 }

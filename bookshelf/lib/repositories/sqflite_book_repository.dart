@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/book.dart';
+import '../models/paper_book.dart';
 import '../models/reading_status.dart';
 import 'book_repository.dart';
 
@@ -11,9 +13,14 @@ class SqfliteBookRepository implements BookRepository {
 
   Future<Database> get _database async => _db ??= await _open();
   Future<Database> _open() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dbPath = kIsWeb
+        ? 'bookshelf.db'
+        : p.join(
+            (await getApplicationDocumentsDirectory()).path,
+            'bookshelf.db',
+          );
     return openDatabase(
-      p.join(dir.path, 'bookshelf.db'),
+      dbPath,
       version: 1,
       onCreate: (db, version) async {
         await db.execute('''
@@ -37,6 +44,31 @@ class SqfliteBookRepository implements BookRepository {
         await db.execute(
           'CREATE INDEX idx_books_status ON $_table (status)',
         );
+
+        final demoBooks = [
+          PaperBook(
+            title: 'Война и мир',
+            author: 'Л. Толстой',
+            shelf: 'A-1',
+            year: 1869,
+            pages: 1274,
+            genres: {'Классика'},
+            status: ReadingStatus.planned,
+          ),
+          PaperBook(
+            title: 'Книга, которой нет',
+            author: 'Алекс Новак',
+            shelf: 'B-2',
+            year: 2015,
+            pages: 178,
+            genres: {'Нон-фикшен'},
+            status: ReadingStatus.finished,
+          ),
+        ];
+        for (final book in demoBooks) {
+          final map = book.toMap()..remove('id');
+          await db.insert(_table, map);
+        }
       },
       onUpgrade: (db, oldV, newV) async {},
     );

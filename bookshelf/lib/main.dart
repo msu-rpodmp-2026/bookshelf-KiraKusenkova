@@ -3,8 +3,18 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'app_routes.dart';
 import 'theme/app_theme.dart';
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
-void main() => runApp(const BookShelfApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
+  runApp(const BookShelfApp());
+}
 
 class BookShelfApp extends StatefulWidget {
   const BookShelfApp({super.key});
