@@ -14,10 +14,13 @@ class Book extends LibraryItem
   final ReadingStatus status;
   final String? coverUrl;
   final String? notes;
+  final int? dbId;
+  final DateTime added;
 
   double? _rating;
   Book({
     String? id,
+    this.dbId,
     required this.title,
     required this.author,
     this.year = 2024,
@@ -25,10 +28,14 @@ class Book extends LibraryItem
     Set<String>? genres,
     this.status = ReadingStatus.planned,
     this.coverUrl,
-    double? rating,
     this.notes,
+    double? rating,
+    DateTime? added,
   })  : id = id ??
-            '${title}_${author}_${year}_${DateTime.now().microsecondsSinceEpoch}',
+            (dbId != null
+                ? 'db_$dbId'
+                : '${title}_${author}_${year}_${DateTime.now().microsecondsSinceEpoch}'),
+        added = added ?? DateTime.now(),
         genres = genres ?? <String>{},
         _rating = rating {
     if (rating != null && (rating < 0 || rating > 5)) {
@@ -107,6 +114,7 @@ class Book extends LibraryItem
   int compareTo(Book other) => title.compareTo(other.title);
 
   Book copyWith({
+    int? dbId,
     String? title,
     String? author,
     int? year,
@@ -119,6 +127,7 @@ class Book extends LibraryItem
   }) {
     return Book(
       id: id,
+      dbId: dbId ?? this.dbId,
       title: title ?? this.title,
       author: author ?? this.author,
       year: year ?? this.year,
@@ -128,11 +137,54 @@ class Book extends LibraryItem
       coverUrl: coverUrl,
       rating: rating ?? _rating,
       notes: clearNotes ? null : (notes ?? this.notes),
+      added: added,
     );
   }
 
   @override
   String describe() {
     return '"$title" - $author ($year). Статус: ${status.label}';
+  }
+
+  Map<String, Object?> toMap() => {
+        if (dbId != null) 'id': dbId,
+        'title': title,
+        'author': author,
+        'year': year,
+        'pages': pages,
+        'genres': genres.join(','),
+        'status': status.name,
+        'rating': _rating,
+        'cover': coverUrl,
+        'notes': notes,
+        'added': added.millisecondsSinceEpoch,
+      };
+
+  factory Book.fromMap(Map<String, Object?> m) {
+    final rawGenres = (m['genres'] as String?) ?? '';
+    final parsedGenres = rawGenres
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    final rawStatus = (m['status'] as String?) ?? 'planned';
+    final status = ReadingStatus.fromName(rawStatus);
+    final rowId = (m['id'] as num?)?.toInt();
+
+    return Book(
+      id: rowId != null ? 'db_$rowId' : null,
+      dbId: rowId,
+      title: m['title'] as String,
+      author: m['author'] as String,
+      year: (m['year'] as num?)?.toInt() ?? 0,
+      pages: (m['pages'] as num?)?.toInt() ?? 0,
+      genres: parsedGenres,
+      status: status,
+      rating: (m['rating'] as num?)?.toDouble(),
+      coverUrl: m['cover'] as String?,
+      notes: m['notes'] as String?,
+      added: DateTime.fromMillisecondsSinceEpoch(
+          (m['added'] as num?)?.toInt() ?? 0),
+    );
   }
 }
