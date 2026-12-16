@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:bookshelf/main.dart';
 import 'package:bookshelf/models/book.dart';
 import 'package:bookshelf/models/reading_status.dart';
 import 'package:bookshelf/repositories/sqflite_book_repository.dart';
+import 'package:bookshelf/services/migration_service.dart';
 
 void main() {
   late Directory tempDir;
@@ -85,6 +87,7 @@ void main() {
     expect(await repo.findById(inserted.dbId!), isNull);
     await repo.close();
   });
+
   test('Book.copyWith сохраняет прежний id и очищает заметку', () {
     final book =
         Book(id: 'test_id', title: 'Тест', author: 'Автор', notes: 'Заметка');
@@ -93,18 +96,42 @@ void main() {
     expect(updated.notes, 'Заметка');
     expect(updated.copyWith(clearNotes: true).notes, isNull);
   });
-  test('Демо-книги создаются только при первой инициализации базы', () async {
-    final repo = SqfliteBookRepository();
-    final initialBooks = await repo.findAll();
-    expect(initialBooks.length, 2);
 
-    for (final book in initialBooks) {
-      await repo.delete(book.dbId!);
+  test(
+      'Миграция из library.json пропускает демоданные, а пустая БД не заполняется заново',
+      () async {
+    final jsonFile = File('${tempDir.path}/library.json');
+    final bakFile = File('${tempDir.path}/library.json.bak');
+    final dbFile = File('${tempDir.path}/bookshelf.db');
+
+    if (await dbFile.exists()) await dbFile.delete();
+    if (await bakFile.exists()) await bakFile.delete();
+
+    await jsonFile.writeAsString(jsonEncode([
+      {
+        'title': 'Книга из JSON',
+        'author': 'Тестовый Автор',
+        'year': 2023,
+        'pages': 300,
+      },
+    ]));
+
+    final repo = SqfliteBookRepository();
+    await MigrationService.migrateIfNeeded(repo);
+
+    final booksAfterMigration = await repo.findAll();
+    expect(booksAfterMigration.length, 1);
+    expect(booksAfterMigration.first.title, 'Книга из JSON');
+    expect(await jsonFile.exists(), isFalse);
+    expect(await bakFile.exists(), isTrue);
+
+    for (final b in booksAfterMigration) {
+      await repo.delete(b.dbId!);
     }
-    expect(await repo.count(), 0);
     await repo.close();
 
     final reopenedRepo = SqfliteBookRepository();
+    await MigrationService.migrateIfNeeded(reopenedRepo);
     expect(await reopenedRepo.findAll(), isEmpty);
     await reopenedRepo.close();
   });
