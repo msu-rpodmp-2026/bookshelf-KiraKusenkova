@@ -9,5 +9,6 @@ abstract interface class BookRepository {
   Future<void> delete(int id);
   Future<int> count();
   Future<Map<ReadingStatus, int>> statistics();
+  Future<void> insertAll(List<Book> books);
   Future<void> close();
 }

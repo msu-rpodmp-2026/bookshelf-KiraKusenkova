@@ -130,6 +130,24 @@ class SqfliteBookRepository implements BookRepository {
   }
 
   @override
+  Future<void> insertAll(List<Book> books) async {
+    if (books.isEmpty) return;
+    final db = await _database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final book in books) {
+        final map = book.toMap()..remove('id');
+        batch.insert(
+          _table,
+          map,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  @override
   Future<Map<ReadingStatus, int>> statistics() async {
     final db = await _database;
     final rows = await db.rawQuery(

@@ -54,34 +54,36 @@ class _ReadingDonutState extends State<ReadingDonut>
 
     return Column(
       children: [
-        SizedBox(
-          width: 200,
-          height: 200,
-          child: AnimatedBuilder(
-            animation: _progress,
-            builder: (context, child) {
-              return CustomPaint(
-                painter: _DonutPainter(
-                  counts: widget.counts,
-                  colors: segmentColors,
-                  emptyColor: colors.surfaceContainerHighest,
-                  progress: _progress.value,
-                ),
-                child: child,
-              );
-            },
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('$total', style: textTheme.headlineMedium),
-                  Text(
-                    'книг',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+        RepaintBoundary(
+          child: SizedBox(
+            width: 200,
+            height: 200,
+            child: AnimatedBuilder(
+              animation: _progress,
+              builder: (context, child) {
+                return CustomPaint(
+                  painter: _DonutPainter(
+                    counts: widget.counts,
+                    colors: segmentColors,
+                    emptyColor: colors.surfaceContainerHighest,
+                    progress: _progress.value,
                   ),
-                ],
+                  child: child,
+                );
+              },
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$total', style: textTheme.headlineMedium),
+                    Text(
+                      'книг',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
