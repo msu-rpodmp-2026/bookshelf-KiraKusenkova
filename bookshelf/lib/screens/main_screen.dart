@@ -8,6 +8,7 @@ import '../services/migration_service.dart';
 import 'home_screen.dart';
 import 'search_screen.dart';
 import 'stats_screen.dart';
+import 'performance_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final VoidCallback? onToggleTheme;
@@ -162,6 +163,21 @@ class _MainScreenState extends State<MainScreen> {
                   onTap: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pushNamed(AppRoutes.about);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.speed),
+                  title: const Text('Изоляты и производительность'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PerformanceScreen(
+                          repository: _repo,
+                          onCatalogChanged: _reload,
+                        ),
+                      ),
+                    );
                   },
                 ),
               ],
