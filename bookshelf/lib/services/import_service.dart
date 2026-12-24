@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../models/book.dart';
 import '../models/reading_status.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 class ImportResult {
   final List<Book> books;
@@ -50,6 +52,23 @@ String _encodeCatalogIsolate(List<Map<String, dynamic>> items) {
 }
 
 class ImportService {
+  Future<String> prepareSampleFile({
+    int count = 20000,
+    int corruptedCount = 10,
+  }) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final filePath = p.join(dir.path, 'catalog_20000.json');
+    final file = File(filePath);
+    if (!await file.exists()) {
+      final raw = generateSampleCatalogJson(
+        count: count,
+        corruptedCount: corruptedCount,
+      );
+      await file.writeAsString(raw);
+    }
+    return filePath;
+  }
+
   Future<ImportResult> importOnMainThread(String raw) async {
     return parseCatalogIsolate(raw);
   }

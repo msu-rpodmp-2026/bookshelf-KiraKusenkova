@@ -1,5 +1,6 @@
 //ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -90,14 +91,28 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
 
     try {
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      final rawJson = ImportService.generateSampleCatalogJson(
-        count: 20000,
-        corruptedCount: 10,
-      );
 
-      final result = useIsolate
-          ? await _importService.importFromRawIsolate(rawJson)
-          : await _importService.importOnMainThread(rawJson);
+      late final ImportResult result;
+      if (kIsWeb) {
+        final rawJson = ImportService.generateSampleCatalogJson(
+          count: 20000,
+          corruptedCount: 10,
+        );
+
+        result = useIsolate
+            ? await _importService.importFromRawIsolate(rawJson)
+            : await _importService.importOnMainThread(rawJson);
+      } else {
+        final filePath = await _importService.prepareSampleFile(
+          count: 20000,
+          corruptedCount: 10,
+        );
+        result = useIsolate
+            ? await _importService.importFromFile(filePath)
+            : await _importService.importOnMainThread(
+                await File(filePath).readAsString(),
+              );
+      }
 
       final dbSw = Stopwatch()..start();
       await widget.repository.insertAll(result.books);
