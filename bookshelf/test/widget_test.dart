@@ -10,6 +10,7 @@ import 'package:bookshelf/models/book.dart';
 import 'package:bookshelf/models/reading_status.dart';
 import 'package:bookshelf/repositories/sqflite_book_repository.dart';
 import 'package:bookshelf/services/migration_service.dart';
+import 'package:bookshelf/services/import_service.dart';
 
 void main() {
   late Directory tempDir;
@@ -134,5 +135,25 @@ void main() {
     await MigrationService.migrateIfNeeded(reopenedRepo);
     expect(await reopenedRepo.findAll(), isEmpty);
     await reopenedRepo.close();
+  });
+
+  test(
+      'ImportService.importFromFile читает файл с диска в изоляте и сохраняет в SQLite',
+      () async {
+    final service = ImportService();
+    final filePath = await service.prepareSampleFile(
+      count: 20000,
+      corruptedCount: 10,
+    );
+    expect(await File(filePath).exists(), isTrue);
+
+    final result = await service.importFromFile(filePath);
+    expect(result.books.length, 19990);
+    expect(result.skipped, 10);
+
+    final repo = SqfliteBookRepository();
+    await repo.insertAll(result.books);
+    expect(await repo.count(), greaterThanOrEqualTo(19990));
+    await repo.close();
   });
 }
