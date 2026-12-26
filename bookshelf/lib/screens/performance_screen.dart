@@ -4,8 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import '../repositories/book_repository.dart';
 import '../services/import_service.dart';
+import 'package:provider/provider.dart';
+import '../state/library_model.dart';
 
 int heavyComputationIsolate(int iterations) {
   var sum = 0;
@@ -16,14 +17,7 @@ int heavyComputationIsolate(int iterations) {
 }
 
 class PerformanceScreen extends StatefulWidget {
-  final BookRepository repository;
-  final VoidCallback onCatalogChanged;
-
-  const PerformanceScreen({
-    super.key,
-    required this.repository,
-    required this.onCatalogChanged,
-  });
+  const PerformanceScreen({super.key});
 
   @override
   State<PerformanceScreen> createState() => _PerformanceScreenState();
@@ -114,14 +108,15 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
               );
       }
 
+      if (!mounted) return;
       final dbSw = Stopwatch()..start();
-      await widget.repository.insertAll(result.books);
+      await context.read<LibraryModel>().addMany(result.books);
       dbSw.stop();
 
       if (!mounted) return;
-      widget.onCatalogChanged();
-
-      final modeName = useIsolate ? 'В изоляте (compute)' : 'В потоке UI';
+      final modeName = useIsolate
+          ? 'Из файла в изоляте (importFromFile + compute)'
+          : 'Из файла в потоке UI';
       setState(() {
         _importReport = '$modeName:\n'
             '• Разбор JSON и сортировка: ${result.elapsedMs} мс\n'
@@ -146,7 +141,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   Future<void> _runExport() async {
     setState(() => _importing = true);
     try {
-      final books = await widget.repository.findAll();
+      final books = context.read<LibraryModel>().allBooks;
       final sw = Stopwatch()..start();
       if (kIsWeb) {
         await compute(
