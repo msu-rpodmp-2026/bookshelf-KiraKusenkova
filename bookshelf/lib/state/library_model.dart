@@ -72,15 +72,17 @@ class LibraryModel extends ChangeNotifier {
     }
   }
 
-  Future<void> add(Book book) async {
+  Future<bool> add(Book book) async {
     _error = null;
     try {
       final inserted = await _repository.insert(book);
       _books = [..._books, inserted];
       notifyListeners();
+      return true;
     } catch (e) {
       _error = e.toString();
       notifyListeners();
+      return false;
     }
   }
 
@@ -97,7 +99,7 @@ class LibraryModel extends ChangeNotifier {
     }
   }
 
-  Future<void> update(Book book) async {
+  Future<bool> update(Book book) async {
     _error = null;
     try {
       await _repository.update(book);
@@ -106,31 +108,38 @@ class LibraryModel extends ChangeNotifier {
           if (b.dbId != null && b.dbId == book.dbId) book else b,
       ];
       notifyListeners();
+      return true;
     } catch (e) {
       _error = e.toString();
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> remove(Book book) async {
-    if (book.dbId == null) return;
+  Future<bool> remove(Book book) async {
+    if (book.dbId == null) return false;
     _error = null;
     try {
       _lastRemoved = book;
       await _repository.delete(book.dbId!);
       _books = _books.where((b) => b.dbId != book.dbId).toList();
       notifyListeners();
+      return true;
     } catch (e) {
       _error = e.toString();
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> undoRemove() async {
+  Future<bool> undoRemove() async {
     final book = _lastRemoved;
-    if (book == null) return;
-    _lastRemoved = null;
-    await add(book.copyWith(dbId: null));
+    if (book == null) return false;
+    final restored = await add(book.copyWith(dbId: null));
+    if (restored) {
+      _lastRemoved = null;
+    }
+    return restored;
   }
 
   void search(String query) {

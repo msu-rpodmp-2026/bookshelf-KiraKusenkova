@@ -31,16 +31,26 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _updateBook(Book updated) async {
-    await context.read<LibraryModel>().update(updated);
+    final model = context.read<LibraryModel>();
+    final ok = await model.update(updated);
     if (!mounted) return;
+    if (!ok) {
+      _showMessage(
+          'Ошибка сохранения: ${model.error ?? 'не удалось обновить'}');
+      return;
+    }
     setState(() => _selectedBook = updated);
     _showMessage('Изменения сохранены');
   }
 
   Future<void> _deleteBook(Book book) async {
     final model = context.read<LibraryModel>();
-    await model.remove(book);
+    final ok = await model.remove(book);
     if (!mounted) return;
+    if (!ok) {
+      _showMessage('Ошибка удаления: ${model.error ?? 'не удалось удалить'}');
+      return;
+    }
     if (_selectedBook?.dbId == book.dbId) {
       setState(() => _selectedBook = null);
     }
@@ -48,7 +58,12 @@ class _HomeScreenState extends State<HomeScreen> {
       '«${book.title}» удалена',
       action: SnackBarAction(
         label: 'Отменить',
-        onPressed: () => model.undoRemove(),
+        onPressed: () async {
+          final restored = await model.undoRemove();
+          if (mounted && !restored) {
+            _showMessage('Ошибка восстановления: ${model.error}');
+          }
+        },
       ),
     );
   }
@@ -108,8 +123,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _addBook() async {
     final created = await Navigator.of(context).pushNamed<Book>(AppRoutes.edit);
     if (!mounted || created == null) return;
-    await context.read<LibraryModel>().add(created);
+    final model = context.read<LibraryModel>();
+    final ok = await model.add(created);
     if (!mounted) return;
+    if (!ok) {
+      _showMessage(
+          'Ошибка добавления: ${model.error ?? 'не удалось сохранить'}');
+      return;
+    }
     _showMessage('Книга «${created.title}» добавлена');
   }
 
