@@ -11,6 +11,10 @@ import 'package:bookshelf/models/reading_status.dart';
 import 'package:bookshelf/repositories/sqflite_book_repository.dart';
 import 'package:bookshelf/services/migration_service.dart';
 import 'package:bookshelf/services/import_service.dart';
+import 'package:provider/provider.dart';
+import 'package:bookshelf/repositories/book_repository.dart';
+import 'package:bookshelf/state/library_model.dart';
+import 'package:bookshelf/state/settings_model.dart';
 
 void main() {
   late Directory tempDir;
@@ -38,7 +42,28 @@ void main() {
 
   testWidgets('Отображение демонстрационных книг из базы SQLite',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const BookShelfApp());
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<BookRepository>(
+            create: (_) => SqfliteBookRepository(),
+            dispose: (_, repo) => repo.close(),
+          ),
+          ChangeNotifierProvider<LibraryModel>(
+            create: (context) {
+              final repo = context.read<BookRepository>();
+              final model = LibraryModel(repo);
+              MigrationService.migrateIfNeeded(repo).then((_) => model.load());
+              return model;
+            },
+          ),
+          ChangeNotifierProvider<SettingsModel>(
+            create: (_) => SettingsModel()..load(),
+          ),
+        ],
+        child: const BookShelfApp(),
+      ),
+    );
 
     for (int i = 0; i < 30; i++) {
       await tester.runAsync(

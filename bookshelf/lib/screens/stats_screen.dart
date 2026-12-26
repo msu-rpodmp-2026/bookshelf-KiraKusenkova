@@ -1,22 +1,19 @@
 // ignore:deprecated_member_use
 import 'package:flutter/material.dart';
-import '../models/book.dart';
 import '../models/reading_status.dart';
 import '../widgets/reading_donut.dart';
+import 'package:provider/provider.dart';
+import '../state/library_model.dart';
 
 class StatsScreen extends StatelessWidget {
-  final List<Book> books;
-
-  const StatsScreen({super.key, required this.books});
+  const StatsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-
-    final counts = {
-      for (final status in ReadingStatus.values)
-        status: books.where((b) => b.status == status).length,
-    };
+    final model = context.watch<LibraryModel>();
+    final books = model.allBooks;
+    final counts = model.statistics;
 
     final finished = counts[ReadingStatus.finished] ?? 0;
     final reading = counts[ReadingStatus.reading] ?? 0;

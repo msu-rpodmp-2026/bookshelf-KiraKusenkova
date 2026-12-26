@@ -13,13 +13,10 @@ abstract final class AppRoutes {
   static const search = '/search';
   static const about = '/about';
 
-  static Route<dynamic>? generate(
-    RouteSettings settings, {
-    VoidCallback? onToggleTheme,
-  }) {
+  static Route<dynamic>? generate(RouteSettings settings) {
     return switch (settings.name) {
       main => MaterialPageRoute(
-          builder: (_) => MainScreen(onToggleTheme: onToggleTheme),
+          builder: (_) => const MainScreen(),
         ),
       detail => settings.arguments is Book
           ? MaterialPageRoute<Object?>(
@@ -27,12 +24,12 @@ abstract final class AppRoutes {
               settings: settings,
             )
           : MaterialPageRoute(
-              builder: (_) => MainScreen(
-                    onToggleTheme: onToggleTheme,
-                  )),
+              builder: (_) => const MainScreen(),
+            ),
       edit => MaterialPageRoute<Book>(
           builder: (_) => EditScreen(book: settings.arguments as Book?),
-          fullscreenDialog: true),
+          fullscreenDialog: true,
+        ),
       about => MaterialPageRoute(
           builder: (_) => const AboutScreen(),
         ),

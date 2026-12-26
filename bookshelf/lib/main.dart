@@ -7,47 +7,59 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+import 'package:provider/provider.dart';
+import 'repositories/book_repository.dart';
+import 'repositories/sqflite_book_repository.dart';
+import 'services/migration_service.dart';
+import 'state/library_model.dart';
+import 'state/settings_model.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
-  runApp(const BookShelfApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<BookRepository>(
+          create: (_) => SqfliteBookRepository(),
+          dispose: (_, repo) => repo.close(),
+        ),
+        ChangeNotifierProvider<LibraryModel>(
+          create: (context) {
+            final repo = context.read<BookRepository>();
+            final model = LibraryModel(repo);
+            MigrationService.migrateIfNeeded(repo).then((_) => model.load());
+            return model;
+          },
+        ),
+        ChangeNotifierProvider<SettingsModel>(
+          create: (_) => SettingsModel()..load(),
+        ),
+      ],
+      child: const BookShelfApp(),
+    ),
+  );
 }
 
-class BookShelfApp extends StatefulWidget {
+class BookShelfApp extends StatelessWidget {
   const BookShelfApp({super.key});
 
   @override
-  State<BookShelfApp> createState() => _BookShelfAppState();
-}
-
-class _BookShelfAppState extends State<BookShelfApp> {
-  ThemeMode _themeMode = ThemeMode.system;
-
-  void _toggleTheme() {
-    setState(() {
-      final isDark = _themeMode == ThemeMode.dark ||
-          (_themeMode == ThemeMode.system &&
-              MediaQuery.platformBrightnessOf(context) == Brightness.dark);
-      _themeMode = isDark ? ThemeMode.light : ThemeMode.dark;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final themeMode = context.watch<SettingsModel>().themeMode;
     return MaterialApp(
       title: 'Bookshelf',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
-          dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch}),
+        dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch},
+      ),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: _themeMode,
+      themeMode: themeMode,
       initialRoute: AppRoutes.main,
-      onGenerateRoute: (settings) =>
-          AppRoutes.generate(settings, onToggleTheme: _toggleTheme),
+      onGenerateRoute: (settings) => AppRoutes.generate(settings),
       onUnknownRoute: (settings) => MaterialPageRoute(
         builder: (_) => Scaffold(
           appBar: AppBar(title: const Text('Ошибка')),
