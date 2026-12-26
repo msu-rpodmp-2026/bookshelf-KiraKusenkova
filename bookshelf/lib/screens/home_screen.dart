@@ -144,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    if (model.error != null) {
+    if (model.error != null && model.total == 0) {
       return Scaffold(
         body: Center(
           child: Padding(

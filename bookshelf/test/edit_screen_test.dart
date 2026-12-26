@@ -9,6 +9,21 @@ import 'package:bookshelf/screens/edit_screen.dart';
 import 'package:bookshelf/screens/home_screen.dart';
 import 'package:bookshelf/state/library_model.dart';
 import 'library_model_test.dart';
+import 'package:bookshelf/screens/detail_screen.dart';
+
+class FailingBookRepository extends FakeBookRepository {
+  FailingBookRepository([super.initial]);
+
+  @override
+  Future<void> update(Book book) async {
+    throw Exception('Сбой записи в SQLite');
+  }
+
+  @override
+  Future<void> delete(int id) async {
+    throw Exception('Сбой удаления из SQLite');
+  }
+}
 
 void main() {
   testWidgets('1. Форма EditScreen показывает ошибку при пустом названии',
@@ -82,5 +97,57 @@ void main() {
 
     expect(find.text('Прочитанная книга'), findsNWidgets(2));
     expect(find.text('Запланированная книга'), findsNothing);
+  });
+  testWidgets(
+      '4. При сбое репозитория при удалении каталог сохраняет состояние и показывается ошибка',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final book = Book(
+      dbId: 1,
+      title: 'Неудаляемая книга',
+      author: 'Автор',
+      status: ReadingStatus.planned,
+    );
+    final repo = FailingBookRepository([book]);
+    final model = LibraryModel(repo);
+    await model.load();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<BookRepository>.value(value: repo),
+          ChangeNotifierProvider<LibraryModel>.value(value: model),
+        ],
+        child: MaterialApp(
+          home: const HomeScreen(),
+          onGenerateRoute: (settings) {
+            if (settings.name == '/book') {
+              return MaterialPageRoute<Object?>(
+                builder: (_) => DetailScreen(book: settings.arguments as Book),
+              );
+            }
+            return null;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Неудаляемая книга'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+
+    expect(model.total, 1);
+    expect(find.text('Неудаляемая книга'), findsOneWidget);
+    expect(find.textContaining('Ошибка удаления:'), findsOneWidget);
+    expect(find.text('«Неудаляемая книга» удалена'), findsNothing);
   });
 }
